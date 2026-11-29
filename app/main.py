@@ -2,9 +2,9 @@ from fastapi import Depends, FastAPI, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .models import Incident, Service
 from .database import get_db
-from .schemas import IncidentCreate, IncidentUpdate, IncidentRead
+from .models import Incident, Service
+from .schemas import IncidentCreate, IncidentRead, IncidentUpdate
 
 app = FastAPI()
 
