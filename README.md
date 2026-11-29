@@ -1,3 +1,5 @@
+[![ci](https://github.com/MochitoMacchiato/incident-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/MochitoMacchiato/incident-tracker/actions/workflows/ci.yml)
+
 # Incident Tracker
 
 FastAPI + PostgreSQL incident API (work in progress).
@@ -73,3 +75,23 @@ All sizes were measured with `docker images` on the same machine. The base image
 - Takeaway: multi-stage keeps build leftovers out of the shipped image without needing to remember each cleanup flag.
 
 *Disk usage is the uncompressed size of all layers. Content size is the compressed size, roughly what a registry transfers.*
+
+
+## CI
+
+A GitHub Actions workflow (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`:
+
+1. Check out the code and set up Python 3.14 with pip caching
+2. Install dependencies
+3. Lint with ruff
+4. Run pytest with coverage against a Postgres 16 service container
+
+| Metric | Value |
+|---|---|
+| Tests | 15 passed |
+| Coverage | 96% (104 statements, 4 missed) |
+| Pipeline run time | 36s (first run, cache miss) |
+
+The 4 uncovered lines are `get_db()` in `app/database.py`. The tests replace it with a test-database override in `tests/conftest.py`, so the real function never runs.
+
+*Measured from the GitHub Actions run summary and the pytest-cov report. The run time will increase when the image build and ECR push are added.*
