@@ -1,5 +1,6 @@
 import pytest
 
+
 @pytest.fixture
 def created_incident(client):
     payload = {
