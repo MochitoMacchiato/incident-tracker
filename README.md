@@ -75,7 +75,7 @@ All sizes were measured with `docker images` on the same machine. The base image
 - Takeaway: multi-stage keeps build leftovers out of the shipped image without needing to remember each cleanup flag.
 
 *Disk usage is the uncompressed size of all layers. Content size is the compressed size, roughly what a registry transfers.*
-
+*Verified in ECR (`ap-southeast-2`): the pushed `incident-tracker:multi` image is 81,133,364 bytes (81.1 MB), matching the content size above.*
 
 ## CI
 
