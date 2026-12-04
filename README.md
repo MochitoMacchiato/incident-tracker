@@ -85,12 +85,15 @@ A GitHub Actions workflow (`.github/workflows/ci.yml`) runs on every pull reques
 2. Install dependencies
 3. Lint with ruff
 4. Run pytest with coverage against a Postgres 16 service container
+5. On a push to `main` (not on pull requests), and only after the tests pass, a second job, `build-and-push`, builds the Docker image, tags it with the full commit SHA and pushes it to Amazon ECR. It authenticates through a GitHub OIDC role, so no AWS keys are stored in the repo or in GitHub secrets.
 
 | Metric | Value |
 |---|---|
 | Tests | 15 passed |
 | Coverage | 96% (104 statements, 4 missed) |
-| Pipeline run time | 36s (first run, cache miss) |
+| Test job run time | 42s |
+| Build-and-push job run time | 38s |
+| Full pipeline run time (merge to main) | <pending> |
 
 The 4 uncovered lines are `get_db()` in `app/database.py`. The tests replace it with a test-database override in `tests/conftest.py`, so the real function never runs.
 
