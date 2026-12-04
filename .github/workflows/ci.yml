@@ -35,7 +35,7 @@ jobs:
         run: python -m pytest tests/ -v --cov=app --cov-report=term-missing
   build-and-push:
     needs: test
-    if: github.event_name == "push" && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -48,7 +48,7 @@ jobs:
           aws-region: ap-southeast-2
       - id: login
         uses: aws-actions/amazon-ecr-login@v2
-      - uses: docker/build-and-push@v6
+      - uses: docker/build-push-action@v6
         with:
           context: .
           push: true
