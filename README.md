@@ -91,10 +91,10 @@ A GitHub Actions workflow (`.github/workflows/ci.yml`) runs on every pull reques
 |---|---|
 | Tests | 15 passed |
 | Coverage | 96% (104 statements, 4 missed) |
-| Test job run time | 42s |
-| Build-and-push job run time | 38s |
-| Full pipeline run time (merge to main) | <pending> |
+| Test job run time | 31s |
+| Build-and-push job run time | 33s |
+| Full pipeline run time (merge to main) | 1m 9s |
 
 The 4 uncovered lines are `get_db()` in `app/database.py`. The tests replace it with a test-database override in `tests/conftest.py`, so the real function never runs.
 
-*Measured from the GitHub Actions run summary and the pytest-cov report. The run time will increase when the image build and ECR push are added.*
+*Measured from the GitHub Actions run summary of one merge to main (no re-runs) and the pytest-cov report.*
