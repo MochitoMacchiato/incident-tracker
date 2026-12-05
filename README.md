@@ -2,7 +2,23 @@
 
 # Incident Tracker
 
-FastAPI + PostgreSQL incident API (work in progress).
+FastAPI + PostgreSQL incident API.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Dev["Developer"] -->|git push| GH["GitHub"]
+  GH --> CI["GitHub Actions: lint and test"]
+  CI -->|"OIDC role: build and push"| ECR["Amazon ECR"]
+  subgraph EC2["EC2 instance"]
+    API["api container :8000"] --> DB[("db container: Postgres")]
+  end
+  ECR -.->|"manual pull with instance role"| API
+  Me["My laptop, my IP only"] -->|"HTTP :8080"| API
+```
+
+On every merge to `main`, the pipeline tests the code, builds a Docker image, tags it with the commit SHA and pushes it to ECR. Deploying to EC2 is a manual step.
 
 ## Run locally
 ```bash
@@ -98,3 +114,46 @@ A GitHub Actions workflow (`.github/workflows/ci.yml`) runs on every pull reques
 The 4 uncovered lines are `get_db()` in `app/database.py`. The tests replace it with a test-database override in `tests/conftest.py`, so the real function never runs.
 
 *Measured from the GitHub Actions run summary of one merge to main (no re-runs) and the pytest-cov report.*
+
+## Deploy to EC2
+
+**Setup (once):** an Amazon Linux 2023 instance in `ap-southeast-2` with an IAM role that can read ECR (no access keys on the server). Its security group allows SSH (22) and the app port (8080) from my IP only.
+
+**Run:**
+
+```bash
+git clone https://github.com/MochitoMacchiato/incident-tracker.git && cd incident-tracker
+cp .env.example .env        # then set a real password and ECR_IMAGE=<registry>/incident-tracker:<commit-sha>
+aws ecr get-login-password --region ap-southeast-2 | docker login --username AWS --password-stdin <registry>
+docker compose -f docker-compose.server.yaml up -d
+curl localhost:8080/health   # {"status":"ok"}
+```
+
+**From `git push` to a running container:**
+1. Push to `main`.
+2. GitHub Actions lints and runs the tests against a Postgres service container.
+3. If they pass, the build job assumes an AWS role through OIDC (no stored keys).
+4. It builds the image and pushes it to ECR, tagged with the commit SHA.
+5. On EC2, the instance role gets an ECR login token and pulls that tag.
+6. Docker Compose starts Postgres, waits for its healthcheck, then starts the API.
+
+![App answering on EC2](docs/ec2-running.png)
+
+## Measured numbers
+
+| Metric | Value | How measured |
+|---|---|---|
+| Tests | 15 passed | pytest |
+| Coverage | 96% | pytest --cov |
+| Full pipeline run time | 1m 9s | GitHub Actions run summary |
+| Image size (multi-stage) | 81.1 MB compressed | docker images, confirmed in ECR |
+| Endpoints | 6 | /docs page |
+
+## Known limits
+
+- **Data lives on one disk.** Postgres is a container on the same instance, with its data in a Docker volume and no backups. Terminating the instance loses the data. A managed database (RDS) would fix this.
+- **Deploys are manual.** The pipeline pushes to ECR, but updating the server means SSH, editing the image tag in `.env` and running Compose.
+- **No HTTPS.** Traffic uses plain HTTP, restricted to one IP by the security group.
+- **No authentication on the API.** Anyone who can reach the port can read and change incidents.
+- **Broad EC2 permissions.** The daily IAM user's group has `AmazonEC2FullAccess`, which is wider than least privilege.
+- **Public IP changes** on every stop and start, and the security group is tied to my current home IP.
